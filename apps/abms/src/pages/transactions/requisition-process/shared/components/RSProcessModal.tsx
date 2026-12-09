@@ -1525,6 +1525,7 @@ export function RSProcessModal({
                     items: Object.entries(itemDrafts).map(([id, draft]) => ({
                         id: Number(id),
                         description: normalizeItemDescription(draft.description),
+                        unit_of_measurement: draft.unit_of_measurement.trim(),
                     })),
                 }
                 : canStockroomEditQuantities
@@ -1872,7 +1873,10 @@ export function RSProcessModal({
     // and is the actual source of truth; this never substitutes for it.
     const draftsValid = !isEditingItems || Object.values(itemDrafts).every(d => {
         if (canLogisticsEditDescriptions) {
-            return characterCount(normalizeItemDescription(d.description)) > 0 && characterCount(normalizeItemDescription(d.description)) <= REQUISITION_TEXT_LIMIT;
+            return characterCount(normalizeItemDescription(d.description)) > 0
+                && characterCount(normalizeItemDescription(d.description)) <= REQUISITION_TEXT_LIMIT
+                && d.unit_of_measurement.trim().length > 0
+                && characterCount(d.unit_of_measurement.trim()) <= 50;
         }
 
         if (canStockroomEditQuantities) {
@@ -2437,7 +2441,7 @@ export function RSProcessModal({
                                             title={!draftsValid
                                                     ? 'Complete every required item field before saving'
                                                     : canLogisticsEditDescriptions
-                                                        ? 'Save item description changes'
+                                                        ? 'Save item description and UOM changes'
                                                         : canStockroomEditQuantities
                                                             ? 'Save served quantity changes and recalculate balances'
                                                             : 'Save item changes'}
@@ -2476,7 +2480,7 @@ export function RSProcessModal({
                                         <button
                                             onClick={startEditingItems}
                                             title={canLogisticsEditDescriptions
-                                                ? 'Edit item descriptions'
+                                                ? 'Edit item descriptions and units of measurement'
                                                 : canStockroomEditQuantities
                                                     ? 'Edit quantities for unavailable stock'
                                                     : 'Edit items'}
@@ -2493,7 +2497,7 @@ export function RSProcessModal({
                                         >
                                             <Pencil style={{ width: 14, height: 14 }} />
                                             {canLogisticsEditDescriptions
-                                                ? 'Edit Descriptions'
+                                                ? 'Edit Description & UOM'
                                                 : canStockroomEditQuantities
                                                     ? 'Edit Quantities'
                                                     : 'Edit Items'}
@@ -2818,7 +2822,7 @@ export function RSProcessModal({
                                                                 ) : item.quantity}
                                                             </td>
                                                             <td style={itemTdStyle(t, totalCols, 3, 'right', true, false)}>
-                                                                {rowEditing && canBudgetEditItems && !isStockroomRequest ? (
+                                                                {rowEditing && ((canBudgetEditItems && !isStockroomRequest) || canLogisticsEditDescriptions) ? (
                                                                     <input
                                                                         type="text" maxLength={50}
                                                                         value={draft.unit_of_measurement}
