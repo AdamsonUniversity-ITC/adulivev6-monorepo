@@ -63,6 +63,8 @@ export type Board = {
   access?: {
     can_view_reports?: boolean;
     is_staff?: boolean;
+    /** True when the user may use the list bulk-assign toolbar on this board. */
+    can_assign?: boolean;
     is_board_admin?: boolean;
     is_section_head?: boolean;
     headed_section_ids?: number[];
