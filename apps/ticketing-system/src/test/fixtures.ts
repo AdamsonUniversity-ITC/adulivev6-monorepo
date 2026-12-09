@@ -92,6 +92,7 @@ export const fixtureBoard: Board = {
   access: {
     can_view_reports: true,
     is_staff: true,
+    can_assign: true,
     is_board_admin: true,
     is_section_head: true,
   } as Board["access"],
