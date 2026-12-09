@@ -136,6 +136,9 @@ export function TicketsDatatable({
   });
 
   const isStaff = boardQuery.data?.access?.is_staff === true;
+  // Bulk assign is a triage action; plain staff must not see the control even
+  // though they are staff. Ticket detail already gates on ticket.access.can_assign.
+  const canAssign = boardQuery.data?.access?.can_assign === true;
 
   // Filter options are limited to the sections the user actually works in.
   // null/undefined means unrestricted (board or global admin).
@@ -519,7 +522,7 @@ export function TicketsDatatable({
               Apply
             </Button>
           </div>
-          {!platform && isStaff ? (
+          {!platform && canAssign ? (
             <div className="flex items-center gap-2">
               <Select
                 value={bulkAssignee || undefined}
