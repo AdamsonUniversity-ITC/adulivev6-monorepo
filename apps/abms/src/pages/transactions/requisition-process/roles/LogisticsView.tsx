@@ -461,11 +461,11 @@ export function LogisticsView({ t, isDark, canSwitch, onSwitchRole, departments 
             return;
         }
 
-        // Description saving is completed by the modal's Logistics-only
+        // Description/UOM saving is completed by the modal's Logistics-only
         // endpoint. Keep this RS in place and sync only its authoritative items.
         if (action === 'Save Items') {
             setSelectedRow(prev => prev ? { ...prev, items: row.items } : prev);
-            addToast('success', `Item descriptions updated for RS ${row.requisition_no}.`);
+            addToast('success', `Item descriptions and units updated for RS ${row.requisition_no}.`);
             return;
         }
 
