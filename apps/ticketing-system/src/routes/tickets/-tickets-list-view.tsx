@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
+
+import { fetchCurrentBoard } from "@/lib/aduts-api";
 
 import { TicketsDatatable, type TicketsMetrics } from "./-tickets-datatable";
 import {
@@ -63,6 +66,20 @@ export function TicketsListView({
   const [metrics, setMetrics] = useState<TicketsMetrics | null>(null);
   // Filter tabs have nothing to filter once the list is refused with 403.
   const [forbidden, setForbidden] = useState(false);
+
+  const boardQuery = useQuery({
+    queryKey: ["aduts", "board"],
+    queryFn: fetchCurrentBoard,
+  });
+  // Outbound Transferred queue is an origin-head tool, not assign-access.
+  const isSectionHead = boardQuery.data?.access?.is_section_head === true;
+  const moreTabs = useMemo(
+    () =>
+      isSectionHead
+        ? MORE_TABS
+        : MORE_TABS.filter((tab) => tab.kind !== "transferred"),
+    [isSectionHead],
+  );
 
   useEffect(() => {
     onMetricsChange?.(metrics);
@@ -168,7 +185,7 @@ export function TicketsListView({
     toggleStatus(tab.id as TicketStatusId);
   }
 
-  const moreActiveCount = MORE_TABS.filter((tab) => isTabActive(tab)).length;
+  const moreActiveCount = moreTabs.filter((tab) => isTabActive(tab)).length;
 
   function onSearchChange(patch: Partial<TicketsSearch>) {
     void navigate({
@@ -223,7 +240,7 @@ export function TicketsListView({
           <DropdownMenuContent align="start" className="w-56">
             <DropdownMenuLabel>More filters</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {MORE_TABS.map((tab) => (
+            {moreTabs.map((tab) => (
               <DropdownMenuCheckboxItem
                 key={tab.id}
                 checked={isTabActive(tab)}
