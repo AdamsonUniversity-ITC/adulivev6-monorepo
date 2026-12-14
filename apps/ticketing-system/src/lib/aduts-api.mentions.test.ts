@@ -4,6 +4,7 @@ import { extractMentionIdsFromBody } from "./aduts-api";
 const candidates = [
   { user_id: 21, name: "Ada Staff" },
   { user_id: 31, name: "Other Head" },
+  { user_id: 41, name: "Dela Cruz, Juan" },
 ];
 
 describe("extractMentionIdsFromBody", () => {
@@ -17,6 +18,12 @@ describe("extractMentionIdsFromBody", () => {
     const body =
       '<p>Hey <span data-type="mention" data-id="31" class="mention">@Other Head</span></p>';
     expect(extractMentionIdsFromBody(body, candidates)).toEqual([31]);
+  });
+
+  it("reads TipTap spans with Last, First labels", () => {
+    const body =
+      '<p>Need <span data-type="mention" data-id="41" class="mention">@Dela Cruz, Juan</span></p>';
+    expect(extractMentionIdsFromBody(body, candidates)).toEqual([41]);
   });
 
   it("reads data-mention-id attributes", () => {
