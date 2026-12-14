@@ -47,7 +47,10 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "@repo/ui/exports";
-import { sanitizeRichTextHtml } from "@repo/ui/components/rich-text-editor";
+import {
+  RichTextEditor,
+  sanitizeRichTextHtml,
+} from "@repo/ui/components/rich-text-editor";
 import {
   deleteTempUpload,
   fetchTempUploadObjectUrl,
@@ -2280,6 +2283,15 @@ function TicketChatCard({
     return map;
   }, [mentionCandidates]);
 
+  const richTextMentions = useMemo(
+    () =>
+      mentionCandidates?.map((c) => ({
+        id: c.user_id,
+        label: c.name,
+      })),
+    [mentionCandidates],
+  );
+
   function openPendingPreview(file: {
     id: string | number;
     name: string;
@@ -2454,14 +2466,27 @@ function TicketChatCard({
                   <Label htmlFor={replyId} className="sr-only">
                     {title}
                   </Label>
-                  <Textarea
-                    id={replyId}
-                    value={message}
-                    onChange={(e) => onMessageChange(e.target.value)}
-                    placeholder={replyPlaceholder}
-                    disabled={pending}
-                    className="min-h-40 flex-1 resize-y shadow-xs"
-                  />
+                  {richTextMentions ? (
+                    <RichTextEditor
+                      value={message}
+                      onChange={onMessageChange}
+                      placeholder={replyPlaceholder}
+                      disabled={pending}
+                      showImageButton={false}
+                      minHeight="160px"
+                      className="min-h-40 flex-1 shadow-xs"
+                      mentions={richTextMentions}
+                    />
+                  ) : (
+                    <Textarea
+                      id={replyId}
+                      value={message}
+                      onChange={(e) => onMessageChange(e.target.value)}
+                      placeholder={replyPlaceholder}
+                      disabled={pending}
+                      className="min-h-40 flex-1 resize-y shadow-xs"
+                    />
+                  )}
                   {pendingFiles.length > 0 ? (
                     <ul className="flex flex-wrap gap-2">
                       {pendingFiles.map((file) => {

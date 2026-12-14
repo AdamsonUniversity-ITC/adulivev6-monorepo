@@ -12,7 +12,9 @@ export function createMentionSuggestion(
 ): Omit<SuggestionOptions<MentionCandidate>, 'editor'> {
   return {
     char: '@',
-    allowSpaces: false,
+    // Staff labels are "Last, First" (and multi-word surnames), so the query
+    // must keep matching after spaces / commas.
+    allowSpaces: true,
     items: ({ query }) => {
       const list = mentionsRef.current ?? [];
       const needle = query.trim().toLowerCase();
