@@ -314,6 +314,14 @@ function ReportsPage() {
     return sections.filter((section) => allowedSet.has(section.id));
   }, [boardQuery.data?.sections, isAdminScope, scope?.allowed_section_ids]);
 
+  const { headStaff, workingStaff } = useMemo(() => {
+    const all = report?.per_staff ?? [];
+    return {
+      headStaff: all.filter((staff) => staff.is_section_head === true),
+      workingStaff: all.filter((staff) => staff.is_section_head !== true),
+    };
+  }, [report?.per_staff]);
+
   useEffect(() => {
     if (isAdminScope) return;
     if (sectionOptions.length === 1) {
@@ -534,23 +542,42 @@ function ReportsPage() {
 
             <div>
               <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">
+                Section head performance
+              </h2>
+              <p className="text-muted-foreground mb-3 text-sm">
+                Per section head. Clocks start when the ticket was last
+                assigned to them. Shared tickets are counted separately from
+                when each person was brought in until they signed off.
+              </p>
+              {headStaff.length > 0 ? (
+                <div className="space-y-4">
+                  {headStaff.map((staff) => (
+                    <StaffTatCard key={staff.user_id} staff={staff} />
+                  ))}
+                </div>
+              ) : (
+                <Card className="shadow-sm">
+                  <CardContent className="text-muted-foreground py-8 text-center text-sm">
+                    No section heads in this scope.
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            <div>
+              <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">
                 Staff performance
               </h2>
               <p className="text-muted-foreground mb-3 text-sm">
-                Per working staff member (section heads excluded). Clocks start
-                when the ticket was last assigned to them. Shared tickets are
-                counted separately from when each person was brought in until
-                they signed off.
+                Per working staff member. Clocks start when the ticket was last
+                assigned to them. Shared tickets are counted separately from
+                when each person was brought in until they signed off.
               </p>
-              {(report.per_staff ?? []).filter(
-                (staff) => staff.is_section_head !== true,
-              ).length > 0 ? (
+              {workingStaff.length > 0 ? (
                 <div className="space-y-4">
-                  {(report.per_staff ?? [])
-                    .filter((staff) => staff.is_section_head !== true)
-                    .map((staff) => (
-                      <StaffTatCard key={staff.user_id} staff={staff} />
-                    ))}
+                  {workingStaff.map((staff) => (
+                    <StaffTatCard key={staff.user_id} staff={staff} />
+                  ))}
                 </div>
               ) : (
                 <Card className="shadow-sm">
