@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { CircleHelp } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 
 import { AccessDeniedState } from "@/components/access-denied-state";
@@ -37,6 +38,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@repo/ui/components/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@repo/ui/components/tooltip";
 
 import { ReportDatePicker, parseReportDate } from "./-report-date-picker";
 import { ReportDemandTab } from "./-report-demand";
@@ -55,13 +61,51 @@ function exactHours(value: number | null | undefined) {
   return `${value.toFixed(2)} hours`;
 }
 
+function MetricInfo({ label }: { label: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground inline-flex shrink-0"
+          aria-label={`About ${label}`}
+        >
+          <CircleHelp className="size-3.5" aria-hidden />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-64 text-left">
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function MetricLabel({
+  title,
+  tip,
+  className = "text-sm font-medium",
+}: {
+  title: string;
+  tip: string;
+  className?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+      <span>{title}</span>
+      <MetricInfo label={tip} />
+    </span>
+  );
+}
+
 function MetricCard({
   title,
+  tip,
   summary,
   description,
   footnote,
 }: {
   title: string;
+  tip: string;
   summary?: TatSummary;
   description: string;
   footnote?: string;
@@ -69,7 +113,9 @@ function MetricCard({
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <CardTitle className="text-sm font-medium">
+          <MetricLabel title={title} tip={tip} />
+        </CardTitle>
         <p
           className="text-2xl font-semibold tabular-nums"
           title={exactHours(summary?.avg)}
@@ -84,6 +130,34 @@ function MetricCard({
         {footnote ? <p>{footnote}</p> : null}
       </CardContent>
     </Card>
+  );
+}
+
+function StaffMetric({
+  title,
+  tip,
+  summary,
+}: {
+  title: string;
+  tip: string;
+  summary?: TatSummary;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="text-muted-foreground text-xs font-medium uppercase">
+        <MetricLabel
+          title={title}
+          tip={tip}
+          className="text-muted-foreground text-xs font-medium uppercase"
+        />
+      </p>
+      <p className="text-lg font-semibold tabular-nums">
+        {formatDuration(summary?.avg)}
+      </p>
+      <p className="text-muted-foreground text-xs">
+        Median {formatDuration(summary?.median)} · n={summary?.count ?? 0}
+      </p>
+    </div>
   );
 }
 
@@ -113,61 +187,29 @@ function StaffTatCard({ staff }: { staff: TatStaffReport }) {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <StaffMetric
+          title="Assigned → Resolved"
+          tip="Hours from the last time this person was assigned the ticket until it was marked resolved. Excludes cancelled tickets."
+          summary={staff.overall.assigned_to_resolved}
+        />
+        <StaffMetric
+          title="Assigned → Closed"
+          tip="Hours from the last time this person was assigned the ticket until it was closed. Excludes cancelled tickets."
+          summary={staff.overall.assigned_to_closed}
+        />
+        <StaffMetric
+          title="First Response"
+          tip="Average time from ticket creation until the first staff public reply on tickets currently assigned to this person."
+          summary={staff.overall.first_response}
+        />
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs font-medium uppercase">
-            Create → Resolved
-          </p>
-          <p className="text-lg font-semibold tabular-nums">
-            {formatDuration(staff.overall.create_to_resolved.avg)}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            Median {formatDuration(staff.overall.create_to_resolved.median)} · n=
-            {staff.overall.create_to_resolved.count}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium uppercase">
-            Create → Closed
-          </p>
-          <p className="text-lg font-semibold tabular-nums">
-            {formatDuration(staff.overall.create_to_closed.avg)}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            Median {formatDuration(staff.overall.create_to_closed.median)} · n=
-            {staff.overall.create_to_closed.count}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium uppercase">
-            First Response
-          </p>
-          <p className="text-lg font-semibold tabular-nums">
-            {formatDuration(staff.overall.first_response.avg)}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            Median {formatDuration(staff.overall.first_response.median)} · n=
-            {staff.overall.first_response.count}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium uppercase">
-            Time to Assignment
-          </p>
-          <p className="text-lg font-semibold tabular-nums">
-            {formatDuration(staff.assignment_time.avg)}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            Median {formatDuration(staff.assignment_time.median)} · n=
-            {staff.assignment_time.count}
-            {(staff.assignment_time.pending_count ?? 0) > 0
-              ? ` · ${staff.assignment_time.pending_count} awaiting assignment`
-              : null}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium uppercase">
-            Open dwell
+            <MetricLabel
+              title="Open dwell"
+              tip="Average time these tickets spent in Open status."
+              className="text-muted-foreground text-xs font-medium uppercase"
+            />
           </p>
           <p className="tabular-nums">
             {formatDuration(staff.per_status.open?.avg)}
@@ -175,7 +217,11 @@ function StaffTatCard({ staff }: { staff: TatStaffReport }) {
         </div>
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs font-medium uppercase">
-            In Progress dwell
+            <MetricLabel
+              title="In Progress dwell"
+              tip="Average time these tickets spent In Progress."
+              className="text-muted-foreground text-xs font-medium uppercase"
+            />
           </p>
           <p className="tabular-nums">
             {formatDuration(staff.per_status.in_progress?.avg)}
@@ -183,24 +229,24 @@ function StaffTatCard({ staff }: { staff: TatStaffReport }) {
         </div>
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs font-medium uppercase">
-            Resolved dwell
+            <MetricLabel
+              title="Resolved dwell"
+              tip="Average time these tickets remained Resolved before closing."
+              className="text-muted-foreground text-xs font-medium uppercase"
+            />
           </p>
           <p className="tabular-nums">
             {formatDuration(staff.per_status.resolved?.avg)}
           </p>
         </div>
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs font-medium uppercase">
-            Closed dwell
-          </p>
-          <p className="tabular-nums">
-            {formatDuration(staff.per_status.closed?.avg)}
-          </p>
-        </div>
         {staff.shared && staff.shared.shared_count > 0 ? (
-          <div className="space-y-1 sm:col-span-2 xl:col-span-4">
+          <div className="space-y-1 sm:col-span-2 xl:col-span-3">
             <p className="text-muted-foreground text-xs font-medium uppercase">
-              Shared work · own handling time
+              <MetricLabel
+                title="Shared work · own handling time"
+                tip="On shared tickets, hours from when this person was brought in until they signed off."
+                className="text-muted-foreground text-xs font-medium uppercase"
+              />
             </p>
             <p className="text-lg font-semibold tabular-nums">
               {formatDuration(staff.shared.handling_time.avg)}
@@ -425,26 +471,34 @@ function ReportsPage() {
             <TabsContent value="turnaround" className="space-y-6">
             <div>
               <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">
-                Overall
+                Section performance
               </h2>
+              <p className="text-muted-foreground mb-3 text-sm">
+                Section-level turnaround from ticket creation through handoff,
+                resolution, and close.
+              </p>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard
                   title="Create → Resolved"
+                  tip="Average hours from ticket creation until marked resolved. Excludes cancelled tickets."
                   summary={report.overall.create_to_resolved}
                   description="Average time from creation until marked resolved. Excludes cancelled tickets."
                 />
                 <MetricCard
                   title="Create → Closed"
+                  tip="Average hours from ticket creation until closed. Excludes cancelled tickets."
                   summary={report.overall.create_to_closed}
                   description="Average time from creation until closed. Excludes cancelled tickets."
                 />
                 <MetricCard
                   title="First Response"
+                  tip="Average hours from ticket creation until the first staff public reply."
                   summary={report.overall.first_response}
                   description="Average time from creation until the first staff public reply."
                 />
                 <MetricCard
                   title="Time to Assignment"
+                  tip="Average hours from ticket creation until the first handoff from the section head to working staff."
                   summary={report.assignment_time}
                   description="Average wait from creation until a section head assigns the ticket to staff."
                   footnote={`${report.assignment_time.pending_count ?? 0} awaiting assignment`}
@@ -456,45 +510,47 @@ function ReportsPage() {
               <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">
                 Per Status Dwell
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <MetricCard
                   title="Open"
+                  tip="Average hours tickets spend in Open status before moving on."
                   summary={report.per_status.open}
                   description="Average time tickets spend in Open status."
                 />
                 <MetricCard
                   title="In Progress"
+                  tip="Average hours tickets spend In Progress before moving on."
                   summary={report.per_status.in_progress}
                   description="Average time tickets spend In Progress."
                 />
                 <MetricCard
                   title="Resolved"
+                  tip="Average hours tickets remain Resolved before closing."
                   summary={report.per_status.resolved}
                   description="Average time tickets remain Resolved before closing."
-                />
-                <MetricCard
-                  title="Closed"
-                  summary={report.per_status.closed}
-                  description="Average time completed tickets spent in Closed status. Excludes cancelled tickets."
                 />
               </div>
             </div>
 
             <div>
               <h2 className="mb-3 text-sm font-semibold tracking-wide uppercase">
-                Per Staff
+                Staff performance
               </h2>
               <p className="text-muted-foreground mb-3 text-sm">
-                Same TAT metrics for each section member, based on tickets
-                currently assigned to them. Shared tickets are counted
-                separately, measured from when each person was brought in to
-                when they signed off.
+                Per working staff member (section heads excluded). Clocks start
+                when the ticket was last assigned to them. Shared tickets are
+                counted separately from when each person was brought in until
+                they signed off.
               </p>
-              {(report.per_staff ?? []).length > 0 ? (
+              {(report.per_staff ?? []).filter(
+                (staff) => staff.is_section_head !== true,
+              ).length > 0 ? (
                 <div className="space-y-4">
-                  {(report.per_staff ?? []).map((staff) => (
-                    <StaffTatCard key={staff.user_id} staff={staff} />
-                  ))}
+                  {(report.per_staff ?? [])
+                    .filter((staff) => staff.is_section_head !== true)
+                    .map((staff) => (
+                      <StaffTatCard key={staff.user_id} staff={staff} />
+                    ))}
                 </div>
               ) : (
                 <Card className="shadow-sm">

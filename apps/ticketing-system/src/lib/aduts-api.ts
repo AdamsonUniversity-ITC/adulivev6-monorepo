@@ -602,14 +602,15 @@ export type TatAssignmentSummary = TatSummary & { pending_count?: number };
 export type TatStaffReport = {
   user_id: number;
   name: string | null;
+  /** True when the member heads any section in the report scope. */
+  is_section_head?: boolean;
   ticket_count: number;
   overall: {
-    create_to_resolved: TatSummary;
-    create_to_closed: TatSummary;
+    assigned_to_resolved: TatSummary;
+    assigned_to_closed: TatSummary;
     first_response: TatSummary;
     ticket_count: number;
   };
-  assignment_time: TatAssignmentSummary;
   per_status: Record<string, TatSummary>;
   /** Work this person did on tickets shared across sections. */
   shared?: {
